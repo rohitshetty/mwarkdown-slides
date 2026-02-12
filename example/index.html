@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Electric Slate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg: #fafafa;
+      --color-text: #171717;
+      --color-accent: #7c3aed;
+      --color-accent-light: #f5f3ff;
+      --color-muted: #737373;
+      --color-surface: #f5f5f5;
+      --color-border: #d4d4d4;
+      --font-family: 'Space Grotesk', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --max-width: 960px;
+      --slide-px: 60px;
+      --slide-py: 48px;
+    }
+
+    body.dark {
+      --color-bg: #171717;
+      --color-text: #fafafa;
+      --color-accent: #a78bfa;
+      --color-accent-light: #1e1533;
+      --color-muted: #a3a3a3;
+      --color-surface: #262626;
+      --color-border: #404040;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: var(--font-family);
+      color: var(--color-text);
+      background: var(--color-bg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #progress {
+      position: fixed; top: 0; left: 0; height: 3px;
+      background: var(--color-accent);
+      transition: width 0.3s ease;
+      z-index: 100;
+    }
+
+    #counter {
+      position: fixed; bottom: 20px; right: 28px;
+      font-size: 0.85rem;
+      color: var(--color-muted);
+      font-variant-numeric: tabular-nums;
+      z-index: 100; pointer-events: none;
+    }
+
+    .deck { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+
+    .slide {
+      display: none; position: absolute; top: 0; left: 0;
+      width: 100%; height: 100vh; overflow-y: auto;
+      flex-direction: column; align-items: center;
+      padding: var(--slide-py) var(--slide-px);
+      background: var(--color-bg);
+    }
+
+    .slide.active { display: flex; }
+
+    .slide-inner { width: 100%; max-width: var(--max-width); margin: auto; }
+
+    @keyframes enterElement {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide.active .slide-inner > *:not(.fragment) {
+      animation: enterElement 0.45s ease both;
+      animation-delay: calc(var(--i, 0) * 60ms);
+    }
+
+    .fragment {
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      pointer-events: none;
+    }
+    .fragment.visible {
+      opacity: 1; transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    h1 {
+      font-size: 2.5rem; font-weight: 800;
+      line-height: 1.2; margin-bottom: 0.6em; letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 1.8rem; font-weight: 700;
+      line-height: 1.25; margin-bottom: 0.5em; letter-spacing: -0.01em;
+    }
+    h3 {
+      font-size: 1.35rem; font-weight: 600;
+      line-height: 1.3; margin-bottom: 0.5em;
+    }
+    p { font-size: 1.05rem; margin-bottom: 0.75em; }
+    p:last-child { margin-bottom: 0; }
+    strong { font-weight: 700; }
+    a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+
+    .slide-title h1 { font-size: 3.25rem; letter-spacing: -0.03em; }
+    .slide-title h1 + p { color: var(--color-muted); font-size: 1.1rem; margin-bottom: 1.5em; }
+
+    .slide-section .slide-inner { text-align: center; }
+    .slide-section h2 { font-size: 2.5rem; color: var(--color-accent); }
+
+    ul, ol { font-size: 1.05rem; margin-bottom: 0.75em; padding-left: 1.5em; }
+    li { margin-bottom: 0.35em; line-height: 1.55; }
+    li:last-child { margin-bottom: 0; }
+
+    blockquote {
+      border-left: 4px solid var(--color-accent);
+      background: var(--color-accent-light);
+      padding: 1em 1.25em; margin-bottom: 0.75em;
+      border-radius: 0 6px 6px 0;
+    }
+    blockquote p { font-size: 1.05rem; font-style: italic; margin-bottom: 0; }
+
+    code {
+      font-family: var(--font-mono); font-size: 0.9rem;
+      background: var(--color-surface); padding: 0.15em 0.4em; border-radius: 4px;
+    }
+    pre {
+      background: var(--color-surface); border: 1px solid var(--color-border);
+      border-radius: 6px; padding: 1.25em 1.5em; margin-bottom: 0.75em; overflow-x: auto;
+    }
+    pre code { background: none; padding: 0; font-size: 0.9rem; line-height: 1.5; }
+
+    .hl-keyword { color: #7c3aed; font-weight: 600; }
+    .hl-string { color: #059669; }
+    .hl-comment { color: #9ca3af; font-style: italic; }
+    .hl-number { color: #d97706; }
+    body.dark .hl-keyword { color: #a78bfa; }
+    body.dark .hl-string { color: #34d399; }
+    body.dark .hl-comment { color: #6b7280; }
+    body.dark .hl-number { color: #fbbf24; }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 0.75em; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+    thead th {
+      text-align: left; font-weight: 600; padding: 0.6em 0.75em;
+      background: var(--color-surface); border-bottom: 2px solid var(--color-accent); white-space: nowrap;
+    }
+    tbody td { padding: 0.5em 0.75em; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+    tbody tr:hover { background: var(--color-accent-light); }
+    tbody tr:last-child td { border-bottom: none; }
+    td.row-label { font-weight: 600; white-space: nowrap; }
+
+    img { max-width: 100%; height: auto; border-radius: 6px; }
+    p > img:only-child { display: block; margin: 1em auto; }
+
+    del { text-decoration: line-through; color: var(--color-muted); }
+
+    #spotlight-overlay {
+      position: fixed; inset: 0; z-index: 200; pointer-events: none;
+      background: radial-gradient(circle 150px at var(--spotlight-x, 50%) var(--spotlight-y, 50%), transparent 80%, rgba(0,0,0,0.75) 100%);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    #spotlight-overlay.active { opacity: 1; }
+
+    #help-overlay {
+      position: fixed; inset: 0; z-index: 400;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    #help-overlay.active { opacity: 1; pointer-events: auto; }
+    .help-content {
+      background: var(--color-bg); border: 1px solid var(--color-border);
+      border-radius: 12px; padding: 2em 2.5em; max-width: 380px; width: 90%;
+    }
+    .help-content h3 { font-size: 1.1rem; margin-bottom: 1.2em; }
+    .help-content dl { display: grid; grid-template-columns: auto 1fr; gap: 0.5em 1.5em; align-items: baseline; }
+    .help-content dt { font-family: var(--font-mono); font-size: 0.8rem; color: var(--color-accent); font-weight: 500; white-space: nowrap; }
+    .help-content dd { font-size: 0.9rem; }
+
+    #overview-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.85); overflow-y: auto;
+      padding: 32px; display: flex;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px; width: 100%; max-width: 1400px; margin: auto; align-content: start;
+    }
+    .overview-card {
+      position: relative; overflow: hidden; border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.15); cursor: pointer;
+      background: var(--color-bg); transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .overview-card:hover { border-color: var(--color-accent); }
+    .overview-card.active { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent); }
+    .overview-card-content { transform-origin: top left; pointer-events: none; overflow: hidden; }
+    .overview-card-content .slide-inner > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+    .overview-card-content .fragment { opacity: 1 !important; transform: none !important; }
+    .overview-number {
+      position: absolute; bottom: 6px; right: 8px;
+      font-size: 0.7rem; color: rgba(255,255,255,0.6); font-weight: 600;
+      background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 4px;
+    }
+
+    body.presenter .deck, body.presenter #progress, body.presenter #counter,
+    body.presenter #spotlight-overlay { display: none !important; }
+    #presenter-ui { display: none; height: 100vh; flex-direction: column; }
+    body.presenter #presenter-ui { display: flex; }
+    .presenter-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 24px; background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+    }
+    #presenter-timer { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    #presenter-counter-p { font-size: 0.9rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+    .presenter-body { display: grid; grid-template-columns: 5fr 3fr; flex: 1; min-height: 0; }
+    .presenter-current { padding: 40px; overflow-y: auto; display: flex; align-items: start; justify-content: center; }
+    .presenter-current-inner { max-width: var(--max-width); width: 100%; }
+    .presenter-sidebar { display: flex; flex-direction: column; border-left: 1px solid var(--color-border); }
+    .presenter-next { flex: 1; overflow: hidden; padding: 16px; border-bottom: 1px solid var(--color-border); }
+    .presenter-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); margin-bottom: 8px; font-weight: 600; }
+    .presenter-next-content { zoom: 0.45; }
+    .presenter-next-content > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+    .presenter-notes { flex: 1; padding: 16px; overflow-y: auto; }
+    .presenter-notes-content { font-size: 0.95rem; line-height: 1.7; white-space: pre-wrap; color: var(--color-text); }
+
+    @media (max-width: 768px) {
+      :root { --slide-px: 24px; --slide-py: 28px; }
+      h1 { font-size: 1.75rem; }
+      h2 { font-size: 1.4rem; }
+      h3 { font-size: 1.15rem; }
+      p, ul, ol { font-size: 0.95rem; }
+      .slide-title h1 { font-size: 2.25rem; }
+      .slide-section h2 { font-size: 1.85rem; }
+      table { font-size: 0.85rem; }
+      thead th, tbody td { padding: 0.4em 0.5em; }
+    }
+
+    @media print {
+      .deck { height: auto; overflow: visible; }
+      .slide {
+        display: flex !important; position: relative !important;
+        height: auto; min-height: 100vh;
+        page-break-after: always; overflow: visible;
+      }
+      .slide .slide-inner > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+      .fragment { opacity: 1 !important; transform: none !important; }
+      #progress, #counter, #spotlight-overlay, #help-overlay { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress"></div>
+  <div id="counter"></div>
+  <div id="spotlight-overlay"></div>
+  <div id="help-overlay">
+    <div class="help-content">
+      <h3>Keyboard Shortcuts</h3>
+      <dl>
+        <dt>← →</dt><dd>Previous / Next</dd>
+        <dt>Space</dt><dd>Next slide or reveal</dd>
+        <dt>Home / End</dt><dd>First / Last slide</dd>
+        <dt>G</dt><dd>Grid overview</dd>
+        <dt>D</dt><dd>Dark mode</dd>
+        <dt>Z</dt><dd>Spotlight</dd>
+        <dt>P</dt><dd>Presenter view</dd>
+        <dt>?</dt><dd>This help</dd>
+        <dt>Esc</dt><dd>Close overlay</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="deck">
+    <div class="slide slide-title">
+      <div class="slide-inner">
+        <h1>mwarkdown-slides</h1>
+        <p>Your markdown. Your slides. Zero fuss.</p>
+        <ul><li>What it is and why it exists</li><li>The workflow: three commands, done</li><li>Every feature, live on stage</li><li>Go build something</li></ul>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>The problem with slides</h2>
+        <ul><li>You open PowerPoint and <strong>immediately hate your life</strong></li><li>Drag a text box 2px to the left… then 2px back</li><li>Spend 40 minutes picking a font you’ll change tomorrow</li><li>Version control? What’s that?</li></ul>
+        <div class="fragment" data-fragment="1"><ul><li>Meanwhile, your <strong>actual content</strong> sits neglected in a Google Doc</li></ul></div>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>What if slides were just… markdown?</h2>
+        <pre><code class="language-markdown"><span class="hl-comment">## My brilliant point</span>
+        
+        - First thing the audience sees
+        - **Bold** the important bit
+        - Keep it short</code></pre>
+        <div class="fragment" data-fragment="1"><p>That’s it. That’s the whole idea. Write markdown, get slides.</p></div>
+      </div>
+    </div>
+    <div class="slide slide-section">
+      <div class="slide-inner">
+        <h2>How it works</h2>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Three skills, one workflow</h2>
+        <ol><li><strong><code>/slides</code></strong> — brainstorm and write your content</li><li><strong><code>/theme</code></strong> — generate a visual identity that matches</li><li><strong><code>/deck</code></strong> — build a self-contained HTML file</li></ol>
+        <div class="fragment" data-fragment="1"><p>Open <code>index.html</code> in any browser. Done.</p></div>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>What you write</h2>
+        <p>A plain <code>slides.md</code> file:</p>
+        <pre><code class="language-markdown">---
+        marp: true
+        theme: default
+        paginate: true
+        ---
+        
+        <span class="hl-comment"># Talk Title</span>
+        
+        Subtitle or date
+        
+        - Agenda item one
+        - Agenda item two
+        
+        ---
+        
+        <span class="hl-comment">## Next Slide</span>
+        
+        Content goes here.</code></pre>
+        <p>No build tools. No <code>node_modules</code>. No existential dread.</p>
+      </div>
+    </div>
+    <div class="slide slide-section">
+      <div class="slide-inner">
+        <h2>Features</h2>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Fragment reveals</h2>
+        <p>Reveal content <strong>one piece at a time</strong> using pause markers:</p>
+        <div class="fragment" data-fragment="1"><ul><li>First, the audience sees this</li></ul></div>
+        <div class="fragment" data-fragment="2"><ul><li>Then this appears</li></ul></div>
+        <div class="fragment" data-fragment="3"><ul><li>And finally this lands</li></ul></div>
+        <div class="fragment" data-fragment="4"><p>Perfect for <strong>building tension</strong> or walking through a sequence.</p></div>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Speaker notes</h2>
+        <p>Everything after `` is <strong>presenter-only</strong>.</p>
+        <p>The audience never sees it. You do — in presenter view.</p>
+        <h3>How to use presenter view</h3>
+        <ol><li>Press <strong>P</strong> to open the presenter window</li><li>See your <strong>current slide</strong>, <strong>next slide</strong>, and <strong>notes</strong></li><li>A running <strong>timer</strong> keeps you on track</li></ol>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Syntax highlighting</h2>
+        <p>JavaScript:</p>
+        <pre><code class="language-javascript"><span class="hl-keyword">const</span> slides = fs.readFileSync(<span class="hl-string">'slides.md'</span>, <span class="hl-string">'utf-8'</span>);
+        <span class="hl-keyword">const</span> theme = parseYaml(themeFile);
+        <span class="hl-keyword">const</span> html = buildDeck(slides, theme);
+        fs.writeFileSync(<span class="hl-string">'index.html'</span>, html);</code></pre>
+        <p>Python:</p>
+        <pre><code class="language-python"><span class="hl-keyword">def</span> fibonacci(n):
+            a, b = <span class="hl-number">0</span>, <span class="hl-number">1</span>
+            <span class="hl-keyword">for</span> _ <span class="hl-keyword">in</span> range(n):
+                <span class="hl-keyword">yield</span> a
+                a, b = b, a + b</code></pre>
+        <p>Multi-language support, no plugins required.</p>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Tables</h2>
+        <table><thead><tr><th>Feature</th><th>PowerPoint</th><th>Google Slides</th><th>mwarkdown-slides</th></tr></thead><tbody><tr><td class="row-label">Version control</td><td><del>lol</del></td><td><del>nope</del></td><td><strong>git native</strong></td></tr><tr><td class="row-label">Authoring speed</td><td>Slow</td><td>Medium</td><td><strong>Fast</strong></td></tr><tr><td class="row-label">Dark mode</td><td>Manual</td><td>No</td><td><strong>One keypress</strong></td></tr><tr><td class="row-label">Presenter view</td><td>Yes</td><td>Yes</td><td><strong>Yes</strong></td></tr><tr><td class="row-label">File size</td><td>50 MB</td><td>Cloud-only</td><td><strong>~30 KB</strong></td></tr></tbody></table>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Keyboard shortcuts</h2>
+        <table><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody><tr><td class="row-label"><code>-></code> / <code>Space</code></td><td>Next slide or fragment</td></tr><tr><td class="row-label"><code><-</code></td><td>Previous slide or fragment</td></tr><tr><td class="row-label"><code>G</code></td><td>Grid overview</td></tr><tr><td class="row-label"><code>D</code></td><td>Toggle dark mode</td></tr><tr><td class="row-label"><code>Z</code></td><td>Spotlight mode</td></tr><tr><td class="row-label"><code>P</code></td><td>Presenter view</td></tr><tr><td class="row-label"><code>?</code></td><td>Help overlay</td></tr></tbody></table>
+        <p>Try them now — they all work on this deck.</p>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Dark mode</h2>
+        <p>Press <strong>D</strong> to toggle dark mode.</p>
+        <div class="fragment" data-fragment="1"><ul><li>Themes define <strong>both</strong> light and dark palettes</li><li>Your preference is <strong>remembered</strong> across sessions</li><li>Print always uses <strong>light mode</strong> for clean output</li></ul></div>
+        <div class="fragment" data-fragment="2"><blockquote><p>Dark mode isn’t inverted light mode — it’s a carefully tuned palette.</p></blockquote></div>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Smart typography</h2>
+        <p>The engine automatically converts:</p>
+        <ul><li><code> — </code> to em-dashes — like this</li><li><code>…</code> to proper ellipsis…</li><li>Straight quotes to “curly quotes”</li><li>Apostrophes to proper form — it’s automatic</li></ul>
+        <div class="fragment" data-fragment="1"><p>No special syntax needed. Just write naturally.</p></div>
+      </div>
+    </div>
+    <div class="slide slide-section">
+      <div class="slide-inner">
+        <h2>Theming</h2>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Theme tokens</h2>
+        <p>Themes are a single <code>theme.md</code> file with YAML frontmatter:</p>
+        <pre><code class="language-yaml">name: Neon Vibes
+        font_family: Space Grotesk
+        color_accent: <span class="hl-string">&quot;#8b5cf6&quot;</span>
+        color_bg: <span class="hl-string">&quot;#faf5ff&quot;</span>
+        dark_color_bg: <span class="hl-string">&quot;#1e1b2e&quot;</span></code></pre>
+        <div class="fragment" data-fragment="1"><h3>20+ configurable tokens</h3>
+        <ul><li><strong>Typography</strong> — font family, weights, mono font</li><li><strong>Colors</strong> — 7 light + 7 dark palette tokens</li><li><strong>Sizes</strong> — headings, body, code</li><li><strong>Layout</strong> — max width, padding</li></ul></div>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>Pick your vibe</h2>
+        <table><thead><tr><th>Content type</th><th>Suggested direction</th></tr></thead><tbody><tr><td class="row-label">Sales pitch</td><td>Confident, teal accent, geometric sans</td></tr><tr><td class="row-label">Technical talk</td><td>Monospace-forward, blue-gray, tight</td></tr><tr><td class="row-label">All-hands</td><td>Warm, round sans-serif, amber accent</td></tr><tr><td class="row-label">Investor deck</td><td>Premium, serif, deep navy or emerald</td></tr><tr><td class="row-label">Workshop</td><td>Friendly, humanist sans, bright coral</td></tr></tbody></table>
+        <p>The <code>/theme</code> command reads your slides and <strong>picks a direction that fits</strong>.</p>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>The output</h2>
+        <p>A single <strong>self-contained HTML file</strong>.</p>
+        <ul><li>No dependencies to install</li><li>No build server to run</li><li>No internet required (except fonts)</li><li>Works in any modern browser</li></ul>
+        <div class="fragment" data-fragment="1"><h3>Share it anywhere</h3>
+        <ul><li>Email the HTML file</li><li>Host it on any static server</li><li>Commit it to your repo</li><li>Open it from your desktop</li></ul></div>
+      </div>
+    </div>
+    <div class="slide">
+      <div class="slide-inner">
+        <h2>What’s next</h2>
+        <table><thead><tr><th>Step</th><th>Command</th><th>Output</th></tr></thead><tbody><tr><td class="row-label">Write your slides</td><td><code>/slides</code></td><td><code>slides.md</code></td></tr><tr><td class="row-label">Style your deck</td><td><code>/theme</code></td><td><code>theme.md</code></td></tr><tr><td class="row-label">Build the HTML</td><td><code>/deck</code></td><td><code>index.html</code></td></tr></tbody></table>
+        <div class="fragment" data-fragment="1"><blockquote><p>Stop dragging text boxes. Start writing markdown.</p></blockquote></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      var slides = document.querySelectorAll(".slide");
+      var total = slides.length;
+      var progress = document.getElementById("progress");
+      var counter = document.getElementById("counter");
+      var spotlightEl = document.getElementById("spotlight-overlay");
+      var helpEl = document.getElementById("help-overlay");
+      var current = 0;
+
+      var fragmentCounts = [0,1,1,0,1,0,0,4,0,0,0,0,2,1,0,1,0,1,1];
+      var slideNotes = ["","This slide uses fragment reveals (pause markers) to build up the punchline. The audience sees the first four bullets, then the kicker appears on click.","We're showing a code block here to demonstrate syntax highlighting AND using a pause to land the punchline after the code. Meta!","","The ordered list here shows the three-step process. Each skill is a Claude Code slash command. Mention that the output is a single HTML file with zero dependencies.","","","This slide IS the demo. Each bullet reveals on click, showing exactly how pause markers work in practice. Press the right arrow to step through.","...\nHey, you found the notes! This is what presenter view looks like. You get the current slide, a preview of the next one, your notes, and a timer. Pretty handy for not going over your allotted time.","","This table demonstrates several features at once: tables with alignment, strikethrough text, bold emphasis, and a comparison format that's way easier to read than bullet points.","","The blockquote at the end is a design principle from the theming system. Encourage the audience to press D right now.","","","","","",""];
+      var fragState = new Array(total).fill(0);
+
+      var overviewOpen = false;
+      var spotlightOn = false;
+      var helpOpen = false;
+      var isPresenter = location.search.indexOf("presenter=true") !== -1;
+
+      var channel = null;
+      try { channel = new BroadcastChannel("slide-sync"); } catch(e) {}
+      var syncing = false;
+
+      function go(n, direction) {
+        if (n < 0 || n >= total) return;
+        if (overviewOpen) closeOverview();
+        slides[current].classList.remove("active");
+        current = n;
+        slides[current].classList.add("active");
+        fragState[current] = direction === "backward" ? fragmentCounts[current] : 0;
+        updateFragments();
+        reanimateChildren();
+        updateUI();
+        history.replaceState(null, "", "#" + (current + 1));
+        if (!syncing && channel) channel.postMessage({ slide: current, fragments: fragState[current] });
+      }
+
+      function next() {
+        if (fragState[current] < fragmentCounts[current]) {
+          fragState[current]++;
+          updateFragments();
+          updateUI();
+          if (!syncing && channel) channel.postMessage({ slide: current, fragments: fragState[current] });
+          return;
+        }
+        if (current + 1 < total) go(current + 1, "forward");
+      }
+
+      function prev() {
+        if (fragState[current] > 0) {
+          fragState[current]--;
+          updateFragments();
+          updateUI();
+          if (!syncing && channel) channel.postMessage({ slide: current, fragments: fragState[current] });
+          return;
+        }
+        if (current - 1 >= 0) go(current - 1, "backward");
+      }
+
+      function updateFragments() {
+        var inner = slides[current].querySelector(".slide-inner");
+        var frags = inner.querySelectorAll(".fragment");
+        for (var f = 0; f < frags.length; f++) {
+          var idx = parseInt(frags[f].dataset.fragment);
+          if (idx <= fragState[current]) frags[f].classList.add("visible");
+          else frags[f].classList.remove("visible");
+        }
+      }
+
+      function reanimateChildren() {
+        var inner = slides[current].querySelector(".slide-inner");
+        var children = inner.children;
+        for (var c = 0; c < children.length; c++) {
+          children[c].style.setProperty("--i", c);
+          if (!children[c].classList.contains("fragment")) {
+            children[c].style.animation = "none";
+            children[c].offsetHeight;
+            children[c].style.animation = "";
+          }
+        }
+      }
+
+      function updateUI() {
+        var pct = (current + 1) / total * 100;
+        progress.style.width = pct + "%";
+        counter.textContent = (current + 1) + " / " + total;
+        if (isPresenter) updatePresenter();
+      }
+
+      function openOverview() {
+        overviewOpen = true;
+        var overlay = document.createElement("div");
+        overlay.id = "overview-overlay";
+        var grid = document.createElement("div");
+        grid.className = "overview-grid";
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var cardW = 280;
+        var scale = cardW / vw;
+        var cardH = Math.round(vh * scale);
+        for (var s = 0; s < total; s++) {
+          (function(idx) {
+            var card = document.createElement("div");
+            card.className = "overview-card" + (idx === current ? " active" : "");
+            card.style.height = cardH + "px";
+            var content = document.createElement("div");
+            content.className = "overview-card-content";
+            content.style.width = vw + "px";
+            content.style.height = vh + "px";
+            content.style.transform = "scale(" + scale + ")";
+            var inner = slides[idx].querySelector(".slide-inner").cloneNode(true);
+            content.appendChild(inner);
+            var num = document.createElement("div");
+            num.className = "overview-number";
+            num.textContent = idx + 1;
+            card.appendChild(content);
+            card.appendChild(num);
+            card.addEventListener("click", function() { go(idx, idx > current ? "forward" : "backward"); });
+            grid.appendChild(card);
+          })(s);
+        }
+        overlay.appendChild(grid);
+        overlay.addEventListener("click", function(e) { if (e.target === overlay) closeOverview(); });
+        document.body.appendChild(overlay);
+      }
+
+      function closeOverview() {
+        overviewOpen = false;
+        var el = document.getElementById("overview-overlay");
+        if (el) el.remove();
+      }
+
+      function initDarkMode() {
+        var stored = localStorage.getItem("slide-dark-mode");
+        if (stored === "true") document.body.classList.add("dark");
+        else if (stored === null && window.matchMedia("(prefers-color-scheme: dark)").matches) document.body.classList.add("dark");
+      }
+
+      function toggleDark() {
+        document.body.classList.toggle("dark");
+        localStorage.setItem("slide-dark-mode", document.body.classList.contains("dark"));
+      }
+
+      function toggleSpotlight() {
+        spotlightOn = !spotlightOn;
+        spotlightEl.classList.toggle("active", spotlightOn);
+      }
+
+      function toggleHelp() {
+        helpOpen = !helpOpen;
+        helpEl.classList.toggle("active", helpOpen);
+      }
+
+      function openPresenterWindow() {
+        if (isPresenter) return;
+        var url = location.pathname + "?presenter=true#" + (current + 1);
+        window.open(url, "presenter", "width=1100,height=700");
+      }
+
+      function initPresenter() {
+        document.body.classList.add("presenter");
+        var ui = document.createElement("div");
+        ui.id = "presenter-ui";
+        ui.innerHTML = '<div class="presenter-header">'
+          + '<div id="presenter-timer">00:00:00</div>'
+          + '<div id="presenter-counter-p"></div>'
+          + '</div>'
+          + '<div class="presenter-body">'
+          + '<div class="presenter-current"><div class="presenter-current-inner" id="p-current"></div></div>'
+          + '<div class="presenter-sidebar">'
+          + '<div class="presenter-next"><div class="presenter-label">Next</div><div class="presenter-next-content" id="p-next"></div></div>'
+          + '<div class="presenter-notes"><div class="presenter-label">Notes</div><div class="presenter-notes-content" id="p-notes"></div></div>'
+          + '</div></div>';
+        document.body.appendChild(ui);
+        var start = Date.now();
+        setInterval(function() {
+          var elapsed = Date.now() - start;
+          var h = Math.floor(elapsed / 3600000);
+          var m = Math.floor((elapsed % 3600000) / 60000);
+          var s = Math.floor((elapsed % 60000) / 1000);
+          document.getElementById("presenter-timer").textContent =
+            String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+        }, 1000);
+        updatePresenter();
+      }
+
+      function updatePresenter() {
+        if (!isPresenter) return;
+        var pCur = document.getElementById("p-current");
+        var pNxt = document.getElementById("p-next");
+        var pNotes = document.getElementById("p-notes");
+        var pCounter = document.getElementById("presenter-counter-p");
+        if (!pCur) return;
+        pCur.innerHTML = slides[current].querySelector(".slide-inner").innerHTML;
+        pNxt.innerHTML = current + 1 < total
+          ? slides[current + 1].querySelector(".slide-inner").innerHTML
+          : '<p style="color:var(--color-muted)">End of presentation</p>';
+        pNotes.textContent = slideNotes[current] || "No notes for this slide.";
+        pCounter.textContent = (current + 1) + " / " + total;
+      }
+
+      document.addEventListener("keydown", function(e) {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        var key = e.key;
+        if (helpOpen && key !== "Escape" && key !== "?") return;
+        if (overviewOpen && key !== "Escape" && key !== "g" && key !== "G") {
+          if (key === "ArrowRight") { e.preventDefault(); }
+          if (key === "ArrowLeft") { e.preventDefault(); }
+          return;
+        }
+        switch (key) {
+          case "ArrowRight": case " ": e.preventDefault(); next(); break;
+          case "ArrowLeft": e.preventDefault(); prev(); break;
+          case "Home": e.preventDefault(); go(0, "forward"); break;
+          case "End": e.preventDefault(); go(total - 1, "backward"); break;
+          case "g": case "G": e.preventDefault(); overviewOpen ? closeOverview() : openOverview(); break;
+          case "d": case "D": toggleDark(); break;
+          case "z": case "Z": toggleSpotlight(); break;
+          case "p": case "P": openPresenterWindow(); break;
+          case "?": toggleHelp(); break;
+          case "Escape":
+            if (overviewOpen) closeOverview();
+            else if (helpOpen) toggleHelp();
+            else if (spotlightOn) toggleSpotlight();
+            break;
+        }
+      });
+
+      var touchStartX = 0;
+      document.addEventListener("touchstart", function(e) { touchStartX = e.touches[0].clientX; });
+      document.addEventListener("touchend", function(e) {
+        var dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) { dx < 0 ? next() : prev(); }
+      });
+
+      window.addEventListener("hashchange", function() {
+        var h = parseInt(location.hash.slice(1), 10);
+        if (h >= 1 && h <= total && h - 1 !== current) go(h - 1, h - 1 > current ? "forward" : "backward");
+      });
+
+      if (channel) channel.onmessage = function(e) {
+        syncing = true;
+        if (e.data.slide !== current) go(e.data.slide, e.data.slide > current ? "forward" : "backward");
+        if (e.data.fragments !== undefined) { fragState[current] = e.data.fragments; updateFragments(); }
+        syncing = false;
+      };
+
+      document.addEventListener("mousemove", function(e) {
+        if (spotlightOn) {
+          spotlightEl.style.setProperty("--spotlight-x", e.clientX + "px");
+          spotlightEl.style.setProperty("--spotlight-y", e.clientY + "px");
+        }
+      });
+
+      initDarkMode();
+      go(0, "forward");
+      var hash = parseInt(location.hash.slice(1), 10);
+      if (hash >= 1 && hash <= total) go(hash - 1, "forward");
+      if (isPresenter) initPresenter();
+    })();
+  </script>
+</body>
+</html>

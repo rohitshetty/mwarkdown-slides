@@ -124,7 +124,9 @@ All tokens have defaults, so you only need to specify what you want to change. S
 
 ## Example
 
-An example presentation lives in [`example/`](example/). Open `example/index.html` to see it in action.
+[**View the live example deck**](https://raw.githack.com/rohitshetty/mwarkdown-slides/main/example/index.html)
+
+An example presentation lives in [`example/`](example/). Open `example/index.html` in a browser, or click the link above.
 
 Here's the actual session used to create it:
 

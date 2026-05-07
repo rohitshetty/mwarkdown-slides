@@ -1,6 +1,6 @@
 # mwarkdown-slides
 
-A markdown-to-slides tool built for Claude Code. Write your content in markdown, style it with a theme file, and build a self-contained HTML presentation.
+A markdown-to-slides tool built for Claude Code and [Pi](https://github.com/badlogic/pi). Write your content in markdown, style it with a theme file, and build a self-contained HTML presentation.
 
 ## Quick start
 
@@ -10,6 +10,8 @@ A markdown-to-slides tool built for Claude Code. Write your content in markdown,
 /deck      # build the presentation → index.html
 ```
 
+In Pi, use `/skill:slides`, `/skill:theme`, and `/skill:deck` instead.
+
 Open `index.html` in any browser. That's it.
 
 ## Manual build
@@ -17,6 +19,8 @@ Open `index.html` in any browser. That's it.
 ```bash
 node .claude/skills/deck/deck.js [slides.md] [theme.md] [index.html]
 ```
+
+All three arguments are optional and default to the values shown. Works the same from any agent or terminal.
 
 All three arguments are optional and default to the values shown.
 
